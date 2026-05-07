@@ -3,6 +3,7 @@ import math
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any, Optional, Union
 
@@ -220,8 +221,12 @@ class FiatAdapter(IImpactAdapter):
         )
         if not log_file.exists():
             return False
+        # FIAT's Windows binary writes its log in cp1252; self-built mac/linux
+        # binaries default to utf-8. errors='replace' is safe here because the
+        # read is only used for an ASCII substring match below.
+        encoding = "cp1252" if sys.platform == "win32" else "utf-8"
         try:
-            with open(log_file, "r", encoding="cp1252") as f:
+            with open(log_file, "r", encoding=encoding, errors="replace") as f:
                 return "Geom calculation are done!" in f.read()
         except Exception as e:
             logger.error(f"Error while checking if FIAT has run: {e}")

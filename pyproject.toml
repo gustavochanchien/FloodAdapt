@@ -104,10 +104,20 @@ testpaths = ["tests"]
 [tool.pixi.workspace]
 name = "flood-adapt"
 channels = ["conda-forge"]
-platforms = ["win-64", "linux-64"]
+platforms = ["win-64", "linux-64", "osx-arm64"]
 
 [tool.pixi.dependencies]
 python = "3.12.*"
+# GDAL stack pulled from conda-forge so darwin (osx-arm64) resolves; PyPI wheels
+# for these are not published for darwin. Keep PyPI version pins in
+# `[project.dependencies]` -- pixi prefers the conda variant when both exist.
+fiona = ">=1.0,<2.0"
+pyogrio = "<1.0"
+gdal = "*"
+
+[tool.pixi.feature.build.dependencies]
+# Keep pyinstaller in conda-forge so the `build` env installs on darwin.
+pyinstaller = "==6.13.0"
 
 [tool.pixi.feature.build.pypi-dependencies]
 flood-adapt = { path = "." }

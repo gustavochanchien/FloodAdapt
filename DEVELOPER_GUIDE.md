@@ -16,6 +16,46 @@ pixi install
 ## Linux
 Linux is not supported at the moment, but will be supported in the near future.
 
+## macOS (Apple Silicon)
+macOS is supported on `osx-arm64` (M-series) with caveats: Deltares does not publish darwin builds of the SFINCS or Delft-FIAT kernels, so you have to build them yourself.
+
+### 1. Install pixi and the env
+```bash
+brew install pixi
+git clone https://github.com/Deltares-research/FloodAdapt.git
+cd FloodAdapt
+pixi install
+```
+
+### 2. Build SFINCS from source
+SFINCS is Fortran. The full source and instructions are at https://github.com/Deltares/SFINCS — at a high level:
+```bash
+brew install gcc cmake netcdf netcdf-fortran
+git clone https://github.com/Deltares/SFINCS.git
+cd SFINCS/source
+export FC=$(brew --prefix gcc)/bin/gfortran-14
+export NETCDF_FORTRAN=$(brew --prefix netcdf-fortran)
+make -f Makefile.gfortran
+# resulting binary: source/sfincs
+```
+
+### 3. Build Delft-FIAT for darwin
+See https://github.com/Deltares/Delft-FIAT for the canonical build steps. The bundled binary is what FloodAdapt invokes via `subprocess`.
+
+### 4. Wire the binaries into FloodAdapt
+Create a `.env` at the repo root pointing at your built binaries:
+```
+SFINCS_BIN_PATH=/path/to/your/sfincs
+FIAT_BIN_PATH=/path/to/your/fiat
+USE_BINARIES=True
+```
+The test suite reads this via `python-dotenv` at session start, and `BINARIES_AVAILABLE` in `tests/conftest.py` will become `True` so the previously-skipped binary-backed tests run.
+
+### Caveats
+- `pixi run fetch-data` only ships Windows-built SFINCS/FIAT binaries — it will not give you a working darwin install. Build your own as above.
+- The `pixi run -e build build-db-builder` task produces a PyInstaller bundle that is only QA'd on Windows. The script runs to completion on darwin (and prints a warning) but the bundle is not the shipped artifact.
+- The `pixi run open-docs` task uses `cmd.exe` and won't work on darwin — open `docs/_site/index.html` manually after `render-docs`.
+
 # Build database
 
 Before you can do anything with FloodAdapt, a database is required. More in-depth information on how to set it up can be found in the [examples](docs/4_system_setup/index.qmd).

@@ -4,15 +4,15 @@ from flood_adapt.dbs_classes.interface.database import IDatabase
 from flood_adapt.misc.utils import finished_file_exists
 from flood_adapt.objects.events.hurricane import HurricaneEvent
 from flood_adapt.workflows.scenario_runner import Scenario, ScenarioRunner
-from tests.conftest import IS_WINDOWS
+from tests.conftest import BINARIES_AVAILABLE
 from tests.test_objects.test_events.test_hurricane import setup_hurricane_event
 
 __all__ = ["setup_hurricane_event"]
 
 
 @pytest.mark.skipif(
-    not IS_WINDOWS,
-    reason="Only run on windows where we have a working sfincs binary",
+    not BINARIES_AVAILABLE,
+    reason="Requires SFINCS_BIN_PATH and FIAT_BIN_PATH to point at existing binaries",
 )
 class Test_scenario_run:
     @pytest.fixture(scope="class")
@@ -73,7 +73,8 @@ class Test_scenario_run:
 
 
 @pytest.mark.skipif(
-    not IS_WINDOWS, reason="Only run on windows where we have a working sfincs binary"
+    not BINARIES_AVAILABLE,
+    reason="Requires SFINCS_BIN_PATH and FIAT_BIN_PATH to point at existing binaries",
 )
 @pytest.mark.parametrize(
     "scn_name",

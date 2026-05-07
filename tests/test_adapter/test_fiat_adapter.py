@@ -9,14 +9,14 @@ from flood_adapt.misc.path_builder import (
     db_path,
 )
 from flood_adapt.workflows.scenario_runner import Scenario, ScenarioRunner
-from tests.conftest import IS_WINDOWS
+from tests.conftest import BINARIES_AVAILABLE
 
 _FIAT_COLUMNS = get_fiat_columns()
 
 
 @pytest.mark.skipif(
-    not IS_WINDOWS,
-    reason="Only run on windows where we have a working sfincs binary",
+    not BINARIES_AVAILABLE,
+    reason="Requires SFINCS_BIN_PATH and FIAT_BIN_PATH to point at existing binaries",
 )
 class TestFiatAdapter:
     @pytest.fixture(scope="class")

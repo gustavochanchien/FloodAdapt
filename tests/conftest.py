@@ -32,6 +32,24 @@ src_dir = Path(
 ).resolve()  # __path__ is a list of paths to the package, but has only one element
 IS_WINDOWS = platform.system() == "Windows"
 
+
+def _binaries_available() -> bool:
+    """True if SFINCS_BIN_PATH and FIAT_BIN_PATH point at existing files.
+
+    Used to gate tests that need a real model run. Lets contributors on any OS
+    (e.g. self-built mac binaries) execute the binary-backed tests by setting
+    SFINCS_BIN_PATH / FIAT_BIN_PATH in a .env at the repo root.
+    """
+    # Load .env at import time so the gate sees user-configured paths before
+    # any module-level skipif decorators evaluate.
+    load_dotenv()
+    sfincs = os.environ.get("SFINCS_BIN_PATH")
+    fiat = os.environ.get("FIAT_BIN_PATH")
+    return bool(sfincs and fiat and Path(sfincs).exists() and Path(fiat).exists())
+
+
+BINARIES_AVAILABLE = _binaries_available()
+
 #### DEBUGGING ####
 # To disable resetting the database after tests: set CLEAN = False
 # Only for debugging purposes, should always be set to true when pushing to github
@@ -92,7 +110,7 @@ def session_setup_teardown():
         DATABASE_NAME="charleston_test",
         DELETE_CRASHED_RUNS=clean,
         VALIDATE_ALLOWED_FORCINGS=True,
-        USE_BINARIES=IS_WINDOWS,
+        USE_BINARIES=BINARIES_AVAILABLE,
     )
     settings.export_to_env()
 

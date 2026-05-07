@@ -1,6 +1,7 @@
 import os
 import shutil
 import sys
+import sysconfig
 from pathlib import Path
 
 try:
@@ -18,7 +19,9 @@ BUILD_DIR = DIST_ROOT / "build"
 DIST_DIR = DIST_ROOT / "dist"
 EXE_SYSTEM_DIR = DIST_DIR / PROJECT_NAME / "_internal" / "flood_adapt" / "system"
 SRC_DIR = PROJECT_ROOT / "flood_adapt"
-SITE_PACKAGES_PATH = Path(sys.executable).parent / "Lib" / "site-packages"
+# `sysconfig` resolves the right site-packages on every OS (Windows uses
+# Lib\site-packages, mac/linux use lib/pythonX.Y/site-packages).
+SITE_PACKAGES_PATH = Path(sysconfig.get_paths()["purelib"])
 ENTRY_POINT = SRC_DIR / "database_builder" / "database_builder.py"
 SYSTEM_FOLDER = SRC_DIR / "system"
 
@@ -54,6 +57,11 @@ def copy_system_folder() -> None:
 
 
 def copy_shapely_libs():
+    # Only Windows ships geos as bundled .dll files inside the shapely wheel;
+    # mac/linux load libgeos via rpath from a system .dylib/.so, so there's
+    # nothing to copy.
+    if sys.platform != "win32":
+        return
     # This has to be done now as the hook-shapely.py script is not updated to handle this apparently
     shapely_dir = Path(SITE_PACKAGES_PATH, "shapely")
     if not os.path.exists(shapely_dir):
@@ -123,6 +131,12 @@ def run_pyinstaller() -> None:
 
 
 def main() -> None:
+    if sys.platform != "win32":
+        print(
+            f"WARNING: building the database-builder bundle on {sys.platform}; "
+            "only Windows builds are shipped to users.",
+            file=sys.stderr,
+        )
     copy_shapely_libs()
     # compile the executable using PyInstaller
     run_pyinstaller()
